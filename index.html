@@ -239,6 +239,65 @@
 
       </div>
 
+      <!-- Polls vs results: the election-day forecast and the polls under it, read
+           against the count. data/review.json is written by engine/review/site.py
+           at the end of scripts/review.sh and fetched when this tab first opens. -->
+      <div class="tabpanel" id="tab-review" data-tab="review" data-tab-label="Polls vs results" role="tabpanel" tabindex="0" hidden>
+
+        <section id="s-rv-closest" data-toc="Who was closest" hidden>
+          <h2>Who was closest</h2>
+          <p class="q">How far off were the polls, how far off was the forecast, and where did the difference come from?</p>
+          <p class="fml-block">error = estimate − count, in points of D−R margin; negative = too Republican</p>
+          <ul class="pts">
+            <li><b>Forecast</b> — the 08:00 MST run on 2026-11-03, the one published on election morning. Nothing after it is scored.</li>
+            <li><b>Scored</b> — a race counts once 95% of its expected vote is in, both parties ran, and it is a two-candidate race (ranked-choice races on their final round).</li>
+          </ul>
+          <div id="rv-closest"></div>
+        </section>
+
+        <section id="s-rv-races" data-toc="Every race" hidden>
+          <h2>Every race</h2>
+          <p class="q">Where did each estimate put each race, and where did it land?</p>
+          <ul class="pts">
+            <li><b>Our forecast</b> — μ, the median of the race's draws: <span class="term" data-term="prior" tabindex="0" role="button">prior</span> and poll average blended by the <span class="term" data-term="poll-weight" tabindex="0" role="button">weight on the polls</span>.</li>
+            <li><b>Our poll average</b> — the polls after <span class="term" data-term="house-effect" tabindex="0" role="button">house effects</span> and sponsor lean, weighted by age and pollster. <b>Raw polls</b> — the simple mean of the final three weeks' polls, as published.</li>
+            <li><b>Take out the shared miss</b> — shift every estimate by its own average error, leaving only how well it ordered the races.</li>
+          </ul>
+          <div id="rv-races"></div>
+        </section>
+
+        <section id="s-rv-race" data-toc="One race" hidden>
+          <h2>One race, poll by poll</h2>
+          <p class="q">What did the polls say, what did the model make of them, and what happened?</p>
+          <div id="rv-race"></div>
+        </section>
+
+        <section id="s-rv-pollsters" data-toc="Pollsters" hidden>
+          <h2>Pollsters</h2>
+          <p class="q">Which pollsters were closest, and did correcting for their lean help?</p>
+          <p class="fml-block">as read = poll − (house effect + sponsor lean)</p>
+          <div id="rv-pollsters"></div>
+        </section>
+
+        <section id="s-rv-odds" data-toc="Were the odds honest" hidden>
+          <h2>Were the odds honest?</h2>
+          <p class="q">Did races land where their own distributions said, and did favourites win as often as promised?</p>
+          <ul class="pts">
+            <li><b>Percentile</b> — the share of a race's 20,000 draws below its count. Under <span class="term" data-term="calibration" tabindex="0" role="button">calibration</span> every tenth holds a tenth of the races.</li>
+            <li><b>Brier score</b> — mean of (P − outcome)², outcome 1 if the Democrat won. 0 is perfect; the model's own expectation of itself is mean P(1 − P).</li>
+            <li><b>National miss known</b> — every draw's shared national term set to what happened, everything else as drawn.</li>
+          </ul>
+          <div id="rv-odds"></div>
+        </section>
+
+        <section id="s-rv-others" data-toc="Other forecasters" hidden>
+          <h2>Other forecasters</h2>
+          <p class="q">How did the others do on the same races?</p>
+          <div id="rv-others"></div>
+        </section>
+
+      </div>
+
       <div class="tabpanel" id="tab-forecast" data-tab="forecast" data-tab-label="Who wins" role="tabpanel" tabindex="0">
 
         <section id="s-headline" data-toc="The forecast">

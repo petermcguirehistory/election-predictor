@@ -34,6 +34,7 @@ import { watchlist } from './panels/watchlist.js';
 import { flipsPanel } from './panels/flips.js';
 import { nightHeadline, nightTug, nightUpsets, nightProgress, nightLadders, nightPredict, nightSwing, nightCalls, nightCounting } from './panels/night.js';
 import { afterShift, afterTurnout } from './panels/after.js';
+import { mountReview } from './panels/review.js';
 import { movementPanel } from './panels/movement.js';
 import { environmentStrip, houseLeverage } from './panels/environment.js';
 import { sparkline } from './charts/sparkline.js';
@@ -1337,6 +1338,39 @@ function withNight(races, results) {
   });
 }
 
+// ---- polls vs results --------------------------------------------------------
+// data/review.json is written by engine/review/site.py at the end of
+// scripts/review.sh. It is 600 KB of races and polls, so it is fetched the first
+// time a section of the tab is painted -- which paint() holds until the tab is
+// opened -- rather than at boot for every reader of every tab.
+const RV_SECTIONS = { closest: 's-rv-closest', races: 's-rv-races', race: 's-rv-race',
+                      pollsters: 's-rv-pollsters', odds: 's-rv-odds', others: 's-rv-others' };
+let reviewPanels = null, reviewLoading = false;
+function renderReview(s, key) {
+  const host = $(`#rv-${key}`);
+  if (s.review === undefined) {
+    if (!reviewLoading) {
+      reviewLoading = true;
+      fetch('data/review.json').then(r => (r.ok ? r.json() : null)).catch(() => null)
+        .then(review => store.set({ review }));
+    }
+    host.replaceChildren(el('p', 'chart-note', 'Loading the review…'));
+    return;
+  }
+  if (!s.review) {
+    host.replaceChildren(el('p', 'chart-note', 'The review has not been built yet (scripts/review.sh writes it).'));
+    return;
+  }
+  if (!reviewPanels) {
+    const hosts = Object.fromEntries(Object.keys(RV_SECTIONS).map(k => [k, $(`#rv-${k}`)]));
+    reviewPanels = mountReview(s.review, hosts, { onOpen: id => {
+      const race = s.data.forecast.races.find(r => r.race_id === id);
+      if (race) open(race);
+    } });
+  }
+  reviewPanels[key]();
+}
+
 function renderAfterShift(s) {
   if (!s.results) return;
   afterShift($('#after-shift'), { results: s.results, forecast: s.data.forecast, onPick: r => open(r) });
@@ -2174,6 +2208,9 @@ function renderAll(s, changed) {
     paint('s-after-turnout', () => renderAfterTurnout(s));
     paint('s-after-map', () => renderAfterMap(s));
   }
+  if (t('results', 'review')) {
+    for (const [key, id] of Object.entries(RV_SECTIONS)) paint(id, () => renderReview(s, key));
+  }
   if (t('scope')) renderScopeControl(s);
   if (t('ind')) renderIndControl(s);
   if (t('scope')) renderScopeTags(s);
@@ -2286,6 +2323,8 @@ async function boot() {
       // What happened: written by the engine once any race is mostly counted.
       if (store.results.after && store.results.after.available) {
         for (const id of ['s-after-shift', 's-after-turnout', 's-after-map']) document.getElementById(id).hidden = false;
+        // Polls vs results: its payload is fetched when the tab first opens.
+        for (const id of Object.values(RV_SECTIONS)) document.getElementById(id).hidden = false;
       }
       if (store.results.n && store.results.n.called > 0) {
         HASH_DEFAULT.tab = 'night';
